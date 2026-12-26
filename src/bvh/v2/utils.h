@@ -3,6 +3,7 @@
 
 #include "bvh/v2/platform.h"
 
+#include <array>
 #include <limits>
 #include <climits>
 #include <cstdint>
@@ -116,6 +117,26 @@ BVH_ALWAYS_INLINE T split_bits(T x) {
 /// Morton-encode three unsigned integers into one.
 template <typename T, std::enable_if_t<std::is_unsigned_v<T>, bool> = true>
 BVH_ALWAYS_INLINE T morton_encode(T x, T y, T z) {
+#if (defined(__x86_64__) || defined(_M_X64)) && !defined(__AVX2__)
+    // Keep the shift and mask loop for targets that vectorize it with AVX2.
+    // A byte expands to 24 bits. Only the bottom 16 bits of the last
+    // chunk survive the shift, including bit 21 of x.
+    if constexpr (sizeof(T) == 8) {
+        static constexpr auto table = [] {
+            std::array<uint32_t, 256> bits {};
+            for (size_t i = 0; i < bits.size(); ++i)
+                for (size_t j = 0; j < 8; ++j)
+                    bits[i] |= ((i >> j) & 1u) << (3 * j);
+            return bits;
+        }();
+        auto chunk = [&](size_t shift) -> T {
+            return table[(x >> shift) & 255] |
+                  (table[(y >> shift) & 255] << 1) |
+                  (table[(z >> shift) & 255] << 2);
+        };
+        return chunk(0) | (chunk(8) << 24) | (chunk(16) << 48);
+    }
+#endif
     return split_bits(x) | (split_bits(y) << 1) | (split_bits(z) << 2);
 }
 

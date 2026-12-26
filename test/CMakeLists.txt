@@ -12,6 +12,11 @@ target_link_libraries(threadpool_test PUBLIC bvh)
 set_target_properties(threadpool_test PROPERTIES CXX_STANDARD 20)
 add_test(NAME threadpool_test COMMAND threadpool_test)
 
+add_executable(morton_test morton_test.cpp)
+target_link_libraries(morton_test PUBLIC bvh)
+set_target_properties(morton_test PROPERTIES CXX_STANDARD 20)
+add_test(NAME morton_test COMMAND morton_test)
+
 add_executable(serialize serialize.cpp)
 target_link_libraries(serialize PUBLIC bvh)
 set_target_properties(serialize PROPERTIES CXX_STANDARD 20)
